@@ -46,7 +46,7 @@
     $('#list-title').textContent = title; $('#list-title').classList.toggle('w', title[0] === 'W');
     const banner = STORIES.includes(colour) && !who && !kind && !saved && !words.length;
     $('#banner').replaceChildren(...(banner ? [picture(colour)] : []));
-    if (banner) { const img = $('#banner img'); img.loading = 'eager'; film($('#banner'), [{ img, mono: colour === 'bone' || colour === 'black' }]); }
+    if (banner) { const img = $('#banner img'); img.loading = 'eager'; film($('#banner'), [{ img, mono: colour === 'bone' || colour === 'black' }], 1100); }
     $('#list').classList.toggle('has-banner', banner);
     document.title = `${title}, Biais`;
 

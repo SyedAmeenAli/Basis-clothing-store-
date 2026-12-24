@@ -55,8 +55,19 @@ void main(){
   let quality = 1, pace = 16;
 
   /* host: the box to cover. shots: [{ img, mono }]. Returns { go(i) } or null when the browser can't. */
-  window.film = (host, shots) => {
+  window.film = (host, shots, wait = 0) => {
     if (calm.matches) return null;
+    /* the plain photograph shows first; the film rolls once it is on screen */
+    let reel = null, want = 0;
+    const near = new IntersectionObserver((seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      setTimeout(() => { if (shots[0].img.isConnected) { reel = roll(host, shots); reel?.go(want); } }, wait);
+    }, { rootMargin: '300px' });
+    near.observe(host);
+    return { go: (i) => { want = i; reel?.go(i); } };
+  };
+  const roll = (host, shots) => {
     const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return null;
     cv.className = 'film'; cv.setAttribute('aria-hidden', 'true');
