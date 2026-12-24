@@ -1,0 +1,7 @@
+# Raw photos, image scripts and notes stay on this computer
+source/
+tools/
+shots.md
+.vercel/
+.env*
+assets/film/

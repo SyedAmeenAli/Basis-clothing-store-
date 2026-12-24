@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biais</title>
+<meta name="description" content="Dresses, coats, tailoring and bags by Biais.">
+<meta name="theme-color" content="#070504">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400..600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<a class="skip" href="#lineup">Skip to the clothes</a>
+<header class="bar" id="bar">
+  <a class="logo" href="index.html" aria-label="Biais, home">BIAIS</a>
+  <nav aria-label="Shop"><a href="shop.html#/women">Women</a><a href="shop.html#/men">Men</a><a class="wide-only" href="shop.html#/women/bags">Bags</a></nav>
+  <div class="tools-right">
+    <button type="button" class="wide-only" data-open="size">Find my size</button>
+    <a href="shop.html#/saved">Saved <span id="saved-count">0</span></a>
+    <button type="button" data-open="bag">Bag <span id="bag-count">0</span></button>
+  </div>
+</header>
+
+<main>
+  <h1 class="hidden">Biais</h1>
+  <section class="night-out" id="scenes" aria-label="The campaign"></section>
+
+  <section class="lineup" id="lineup">
+    <h2 class="hidden">The line-up</h2>
+    <ul class="walk" id="walk" tabindex="0" aria-label="Twenty looks, side by side"></ul>
+    <p class="who"><b id="who" aria-hidden="true"></b><a href="shop.html">Shop everything</a></p>
+  </section>
+
+  <section id="dark" aria-label="After dark"></section>
+  <section class="pair-of" id="doors" aria-label="Shop by"></section>
+  <section class="bags" id="bags" aria-label="Bags"></section>
+
+  <section class="invite">
+    <div>
+      <h2>Not sure of your size?</h2>
+      <p>Tell us how tall you are, what you weigh and how you like it to sit.</p>
+      <button type="button" class="solid" data-open="size">Find my size</button>
+    </div>
+    <figure><img src="assets/looks/17-oxblood.webp" alt="Woman in an oxblood velvet gown" loading="lazy"></figure>
+  </section>
+</main>
+
+<footer>
+  <p>Biais is a concept house. The models are generated, and nothing here ships.</p>
+  <nav aria-label="Footer"><a href="shop.html#/women">Women</a><a href="shop.html#/men">Men</a><a href="shop.html">Everything</a></nav>
+</footer>
+<script src="store.js"></script>
+<script src="film.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
