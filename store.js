@@ -94,8 +94,8 @@ window.Biais = (() => {
     document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()}) 0 0 / 392px`);
   }
   const scene = (s, loading = 'lazy', tall = false) => {
-    const n = el('picture', {}, ...(tall ? [] : [el('source', { media: '(max-aspect-ratio: 1/1)', srcset: `assets/campaign/${s.id}-tall.jpg` })]));
-    n.append(el('img', { src: `assets/campaign/${s.id}${tall ? '-tall' : ''}.jpg`, alt: s.alt, loading, draggable: false }));
+    const n = el('picture', {}, ...(tall ? [] : [el('source', { media: '(max-aspect-ratio: 1/1)', srcset: `assets/campaign/${s.id}-tall.webp` })]));
+    n.append(el('img', { src: `assets/campaign/${s.id}${tall ? '-tall' : ''}.webp`, alt: s.alt, loading, draggable: false }));
     return n;
   };
 

@@ -9,9 +9,13 @@
   const shows = SCENES.filter((s) => s.label);
   const slides = shows.map((s, i) => {
     const d = el('div', { className: 'scene' }, el('a', { href: s.href }, scene(s, i ? 'lazy' : 'eager')));
+    d.hidden = i > 0; /* the opening photograph gets the whole connection to itself */
     box.append(d);
     return d;
   });
+  const opening = slides[0].querySelector('img'), others = () => slides.forEach((d) => { d.hidden = false; });
+  opening.fetchPriority = 'high';
+  if (opening.complete && opening.naturalWidth) others(); else { opening.addEventListener('load', others, { once: true }); opening.addEventListener('error', others, { once: true }); }
   const names = shows.map((s, i) => { const b = el('button', { type: 'button', textContent: s.label }); b.onclick = () => turn(i); return b; });
   const PAUSE = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2h3v14H4zM11 2h3v14h-3z"/></svg>', PLAY = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z"/></svg>';
   const hold = el('button', { type: 'button', className: 'pause' });
@@ -28,7 +32,7 @@
     if (go) timer = setTimeout(() => turn(now + 1), HOLD);
   }
   function turn(i) {
-    now = i % shows.length;
+    now = i % shows.length; slides[now].hidden = false;
     slides.forEach((s, k) => s.classList.toggle('on', k === now));
     names.forEach((b, k) => { if (k === now) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     reel?.go(now);

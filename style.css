@@ -45,6 +45,7 @@ body::after { content: ""; position: fixed; inset: -140px; z-index: 40; pointer-
 /* ---------- Opening: five photographs from one night ---------- */
 .night-out { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #0d0807; color: #fff; }
 .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1.1s, visibility 0s 1.1s; }
+.scene[hidden] { display: none; }
 .scene.on { opacity: 1; visibility: visible; transition: opacity 1.1s; }
 .scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .scene.on img { animation: drift 9s var(--glide) both; }
