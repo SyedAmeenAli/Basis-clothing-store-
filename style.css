@@ -7,9 +7,10 @@
   --pad: clamp(16px, 2vw, 32px);
   --bar: 72px;
   --glide: cubic-bezier(.16, 1, .3, 1);
+  --butter: cubic-bezier(.32, .72, 0, 1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 html:has(dialog[open]) { overflow: hidden; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.45 Jost, "Futura PT", Futura, "Century Gothic", sans-serif; overflow-x: clip; }
 h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
@@ -24,7 +25,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.4; }
 .skip:focus { top: 12px; }
 
 /* ---------- Film grain over everything (store.js draws the grain) ---------- */
-body::after, dialog::after { content: ""; position: fixed; inset: -140px; z-index: 40; pointer-events: none; background: var(--grain); opacity: .045; animation: grain .7s steps(1) infinite; }
+body::after { content: ""; position: fixed; inset: -140px; z-index: 40; pointer-events: none; background: var(--grain); opacity: .045; animation: grain .7s steps(1) infinite; }
 @keyframes grain { 0% { translate: 0 0; } 14% { translate: -70px 40px; } 28% { translate: 55px -90px; } 42% { translate: -110px -35px; } 57% { translate: 95px 75px; } 71% { translate: -30px 120px; } 85% { translate: 120px -20px; } }
 
 /* ---------- Header ---------- */
@@ -35,7 +36,8 @@ body::after, dialog::after { content: ""; position: fixed; inset: -140px; z-inde
 .logo { font-weight: 600; font-size: 40px; line-height: 1; letter-spacing: -.035em; margin-right: auto; }
 .bar nav, .tools-right { display: flex; gap: inherit; }
 
-.solid { min-height: 54px; padding: 0 32px; background: var(--ink); color: var(--page); transition: background .25s; }
+.solid { min-height: 54px; padding: 0 32px; background: var(--ink); color: var(--page); transition: background .35s, scale .5s var(--glide); }
+.solid:active { scale: .98; }
 .solid:hover { background: #ff5a2b; }
 .text { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; min-height: 44px; }
 .quiet { color: var(--quiet); }
@@ -134,10 +136,14 @@ footer a { color: inherit; text-decoration-thickness: 1px; text-underline-offset
 
 /* ---------- Bag: slides in from the side ---------- */
 dialog { border: 0; color: var(--ink); background: var(--page); max-width: none; max-height: none; overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(10 7 6 / .5); }
+dialog::backdrop { background: rgb(10 7 6 / .6); opacity: 0; transition: opacity .7s, display .7s allow-discrete, overlay .7s allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style { dialog[open]::backdrop { opacity: 0; } }
 #bag { margin: 0 0 0 auto; height: 100dvh; width: min(480px, 100vw); padding: 26px clamp(20px, 3vw, 36px) 40px; overflow-y: auto; }
-#bag[open] { animation: in .5s var(--glide); }
-@keyframes in { from { translate: 100% 0; } }
+#bag { translate: 100% 0; transition: translate .85s var(--butter), display .85s allow-discrete, overlay .85s allow-discrete; }
+#bag[open] { translate: 0 0; }
+@starting-style { #bag[open] { translate: 100% 0; } }
+.ghost { position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; border: 0; aspect-ratio: auto; transform-origin: 0 0; pointer-events: none; will-change: transform; }
 #bag h2 { font-size: 38px; padding-right: 60px; }
 .close { position: absolute; right: 16px; top: 16px; width: 48px; height: 48px; display: grid; place-items: center; z-index: 3; }
 .close svg { width: 26px; height: 26px; }
@@ -160,8 +166,9 @@ legend { padding: 0; margin-bottom: 8px; }
 
 /* ---------- Find my size: a fitting, with somebody in it ---------- */
 #size { margin: 0; width: 100vw; height: 100dvh; padding: 0; overflow: hidden auto; }
-#size[open] { animation: rise .6s var(--glide); }
-@keyframes rise { from { opacity: 0; } }
+#size { opacity: 0; translate: 0 28px; transition: opacity .5s, translate .8s var(--glide), display .5s allow-discrete, overlay .5s allow-discrete; }
+#size[open] { opacity: 1; translate: 0 0; }
+@starting-style { #size[open] { opacity: 0; translate: 0 28px; } }
 #size-form { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .mirror { position: sticky; top: 0; align-self: start; height: 100dvh; overflow: hidden; background: radial-gradient(70% 60% at 50% 42%, #a5472a, #4a1b10 45%, #0d0605 85%); }
 .mirror > * { position: absolute; }
@@ -241,7 +248,17 @@ tr.mine { font-weight: 600; } tr.mine td { font-weight: inherit; }
   .result { gap: 18px; } .result strong { font-size: 84px; }
 }
 
+/* ---------- Between pages: the picture you chose glides to its new place, the rest melts ---------- */
 @view-transition { navigation: auto; }
+.bar { view-transition-name: bar; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: .95s; animation-timing-function: var(--butter); }
+::view-transition-old(root) { animation: leave .3s ease-out both; }
+::view-transition-new(root) { animation: arrive .9s .1s var(--glide) both; }
+@keyframes leave { to { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; translate: 0 40px; } }
+::view-transition-group(piece) { overflow: clip; }
+::view-transition-old(piece), ::view-transition-new(piece) { height: 100%; width: auto; left: 50%; translate: -50% 0; animation-duration: .5s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   @view-transition { navigation: none; }

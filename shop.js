@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { $, el, money, COLOURS, PRODUCTS, find, frame, tile, FULL, SCENES, scene, sizePicker, sizeFor, oneSize, add, show, state, isSaved, toggleSaved } = window.Biais;
+  const { $, el, money, COLOURS, PRODUCTS, find, frame, tile, FULL, SCENES, scene, sizePicker, sizeFor, oneSize, addFrom, hold, landing, takeTap, show, state, isSaved, toggleSaved } = window.Biais;
   const KINDS = ['Dresses', 'Coats', 'Jackets', 'Tailoring', 'Knitwear', 'Tops', 'Skirts', 'Trousers', 'Denim', 'Shoes', 'Bags', 'Accessories'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const filter = { who: '', kind: '', saved: false, colour: '', text: '', sort: '' };
@@ -69,7 +69,13 @@
     const note = el('p', { className: 'note', role: 'status' });
     const sizes = el('div', {}, ...sizePicker(p, 'size-pick'));
     const buy = el('button', { type: 'button', className: 'solid', textContent: 'Add to bag' });
-    buy.onclick = () => { add(p, colour); note.textContent = oneSize(p) ? 'Added to your bag.' : `Added in ${sizeFor(p)}.`; show('bag'); };
+    const say = (t) => { buy.textContent = t; if (!calm.matches) buy.animate([{ color: 'transparent' }, {}], { duration: 500, easing: 'ease-out' }); };
+    let told;
+    buy.onclick = () => {
+      addFrom($('.main-shot'), p, colour);
+      note.textContent = oneSize(p) ? 'Added to your bag.' : `Added in ${sizeFor(p)}.`;
+      say('Added'); clearTimeout(told); told = setTimeout(() => say('Add to bag'), 2200);
+    };
     const keep = el('button', { type: 'button', className: 'text' });
     const drawKeep = () => { const on = isSaved(p.id, colour); keep.textContent = on ? 'Saved, remove it' : 'Save for later'; };
     keep.onclick = () => { toggleSaved(p.id, colour); drawKeep(); };
@@ -112,14 +118,30 @@
   /* ---------- Routes: #/women/dresses, #/saved, #/p/<piece>/<colour> ---------- */
   let listHash = '#/all', listY = 0, onProduct = false;
   let started = false; /* the first paint never waits for a transition */
-  const swap = (fn) => { if (started && document.startViewTransition && !calm.matches && document.visibilityState === 'visible') { const t = document.startViewTransition(fn); t.ready.catch(() => {}); t.finished.catch(() => {}); } else fn(); };
-  let lastPiece = '';
+  let turn = null;
+  /* `from` is the picture on its way out, `to` finds where it lands */
+  const swap = (fn, from = null, to = landing) => {
+    if (!started || !document.startViewTransition || calm.matches || document.visibilityState !== 'visible') return fn();
+    hold(from);
+    const t = turn = document.startViewTransition(async () => {
+      fn();
+      const next = to() || null;
+      hold(from && next);
+      const img = next?.querySelector('img');
+      if (img) await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 250))]);
+    });
+    t.ready.catch(() => {});
+    t.finished.catch(() => {}).then(() => { if (turn === t) hold(null); });
+  };
+  let lastPiece = '', lastLink = '';
   function route() {
     const [a = '', b = '', c = ''] = location.hash.replace(/^#\/?/, '').split('/');
     const p = a === 'p' ? find(b) : null;
     if (!onProduct) listY = scrollY;
     const y = listY, cameBack = onProduct && !p && (location.hash || '#/all') === listHash;
-    onProduct = !!p;
+    const tap = takeTap(), here = landing(), same = p && onProduct && lastPiece === p.id;
+    const from = same || (onProduct && !p) ? here : tap, was = lastLink;
+    onProduct = !!p; lastLink = location.hash;
     swap(() => {
       $('#list').hidden = !!p;
       $('#product').hidden = !p;
@@ -138,7 +160,7 @@
       if (!cameBack || tone) filter.colour = tone;
       drawList();
       scrollTo(0, cameBack ? y : 0);
-    });
+    }, from, () => landing() || (cameBack && $(`#grid a[href$="${was}"] .pair`)));
   }
   addEventListener('hashchange', route);
   $('#skip').onclick = (e) => { e.preventDefault(); $('#grid').focus(); };

@@ -194,7 +194,52 @@ window.Biais = (() => {
   <p id="bag-total" class="total"></p>
   <p class="note" id="bag-note"></p>
 </dialog>`);
-  const show = (id) => { const d = $('#' + id); if (!d.open) d.showModal(); };
+  /* ---------- Motion: one picture travels, everything else gets out of its way ---------- */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const GLIDE = 'cubic-bezier(.16, 1, .3, 1)';
+  let held = null, tapped = null;
+  /* the held picture is the one that morphs from page to page */
+  const hold = (n) => { if (held) held.style.viewTransitionName = ''; held = n || null; if (held) held.style.viewTransitionName = 'piece'; };
+  const landing = () => document.querySelector('#product:not([hidden]) .main-shot, .has-banner #banner');
+  const takeTap = () => { const t = tapped; tapped = null; return t?.isConnected ? t : null; };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.walk') ? document.querySelector('.walk .lit a') : e.target.closest('a[href]');
+    tapped = !a || a.closest('dialog') ? null : a.closest('.filmed')?.querySelector('.film') || a.querySelector('.pair, .shot, img');
+  }, true);
+  addEventListener('pageswap', (e) => { if (e.viewTransition) hold(e.activation?.navigationType === 'traverse' ? landing() : tapped); });
+  addEventListener('pagereveal', (e) => {
+    if (!e.viewTransition) return hold(null);
+    hold(landing() || tapped);
+    e.viewTransition.finished.catch(() => {}).then(() => hold(null));
+  });
+
+  const show = (id) => { const d = $('#' + id); if (d.open) return; d.showModal(); if (id === 'bag') settle(); };
+  const settle = () => {
+    if (!calm.matches) [$('#bag h2'), ...$('#bag-items').children, $('#bag-total'), $('#bag-note')].forEach((n, i) =>
+      n.animate([{ opacity: 0, translate: '56px 0' }, { opacity: 1, translate: '0 0' }], { duration: 900, delay: 80 + Math.min(i, 8) * 55, easing: GLIDE, fill: 'backwards' }));
+  };
+  /* the piece leaves its photograph and lands in the bag as the bag slides open */
+  function addFrom(photo, p, colour) {
+    const li = $('#bag-items').children[add(p, colour)], bag = $('#bag'), thumb = li.querySelector('.shot');
+    if (calm.matches || !thumb.showPopover) return show('bag');
+    const a = photo.getBoundingClientRect();
+    bag.showModal();
+    bag.scrollTop = Math.max(0, li.offsetTop + li.offsetHeight + 40 - bag.clientHeight);
+    const b = thumb.getBoundingClientRect(), edge = bag.getBoundingClientRect();
+    const x = bag.offsetLeft + b.left - edge.left, w = a.height * b.width / b.height;
+    settle();
+    const ghost = thumb.cloneNode(true);
+    ghost.classList.add('ghost'); ghost.popover = 'manual'; ghost.style.width = w + 'px'; ghost.style.height = a.height + 'px';
+    document.body.append(ghost); ghost.showPopover();
+    thumb.style.visibility = 'hidden';
+    const land = () => { ghost.remove(); thumb.style.visibility = ''; };
+    ghost.animate([
+      { transform: `translate(${a.left + (a.width - w) / 2}px, ${a.top}px)`, opacity: 0 },
+      { opacity: 1, offset: .12 },
+      { transform: `translate(${x}px, ${b.top}px) scale(${b.height / a.height})`, opacity: 1 },
+    ], { duration: 950, easing: 'cubic-bezier(.6, 0, .1, 1)', fill: 'both' }).finished.then(land, land);
+    bag.addEventListener('close', land, { once: true });
+  }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-open]');
     if (b) { if (b.dataset.open === 'bag') drawBag(); show(b.dataset.open); }
@@ -209,16 +254,27 @@ window.Biais = (() => {
     const same = state.bag.find((b) => b.id === p.id && b.colour === colour && b.size === size);
     if (same) same.qty++; else state.bag.push({ id: p.id, colour, size, qty: 1 });
     drawBag();
+    return same ? state.bag.indexOf(same) : state.bag.length - 1;
   };
   function drawBag() {
     write('bag', state.bag);
-    $('#bag-count').textContent = state.bag.reduce((s, b) => s + b.qty, 0);
-    $('#bag-items').replaceChildren(...state.bag.map((b, i) => {
+    const n = String(state.bag.reduce((s, b) => s + b.qty, 0)), count = $('#bag-count');
+    if (count.textContent !== n && !calm.matches) count.animate([{ opacity: 0, translate: '0 .7em' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: GLIDE });
+    count.textContent = n;
+    $('#bag-items').replaceChildren(...state.bag.map((b) => {
       const p = find(b.id), title = `${p.name}, ${COLOURS[b.colour][0].toLowerCase()}, ${b.size}`;
       const change = (sign, by, label) => {
         const n = el('button', { type: 'button', textContent: sign });
         n.setAttribute('aria-label', `${label}: ${title}`);
-        n.onclick = () => { b.qty += by; if (b.qty < 1) state.bag.splice(i, 1); drawBag(); };
+        n.onclick = async () => {
+          const li = n.closest('li');
+          if (b.qty + by < 1 && !calm.matches) {
+            li.inert = true; li.style.overflow = 'hidden';
+            await li.animate([{ height: li.offsetHeight + 'px', opacity: 1 }, { height: 0, marginBottom: '-16px', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4, 0, .1, 1)', fill: 'forwards' }).finished.catch(() => {});
+          }
+          b.qty += by; if (b.qty < 1) state.bag = state.bag.filter((o) => o !== b);
+          drawBag();
+        };
         return n;
       };
       return el('li', {},
@@ -277,5 +333,5 @@ window.Biais = (() => {
 
   drawSize(); drawBag();
   addEventListener('storage', () => { state.bag = list('bag').filter((b) => b.qty > 0 && b.size); state.saved = list('saved'); drawBag(); dispatchEvent(new Event('biais:saved')); });
-  return { $, el, clamp, money, COLOURS, PRODUCTS, find, frame, tile, FULL, SCENES, scene, photoOf, sizePicker, sizeFor, oneSize, add, show, state, isSaved, toggleSaved };
+  return { $, el, clamp, money, COLOURS, PRODUCTS, find, frame, tile, FULL, SCENES, scene, photoOf, sizePicker, sizeFor, oneSize, addFrom, hold, landing, takeTap, show, state, isSaved, toggleSaved };
 })();
